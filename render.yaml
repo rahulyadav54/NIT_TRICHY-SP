@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: nit-backend
+    runtime: docker
+    dockerfilePath: backend/Dockerfile.prod
+    repo: https://github.com/rahulyadav54/NIT_TRICHY-SP
+    branch: main
+    buildCommand: ""
+    startCommand: ""
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: FRONTEND_URL
+        value: https://frontend-two-pearl-58.vercel.app
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: nit-db
+          property: connectionString
+
+databases:
+  - name: nit-db
+    databaseName: nitinventory
+    user: nituser
+    plan: free
