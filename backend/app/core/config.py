@@ -1,3 +1,4 @@
+import os
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,7 +14,7 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str = ""
     SMTP_PASS: str = ""  # For backward compatibility
     SMTP_FROM: str = "nitinventory@nitt.edu"
-    STORAGE_PATH: str = "/app/storage"
+    STORAGE_PATH: str = "/tmp/storage" if os.environ.get("VERCEL") else "/app/storage"
     FRONTEND_URL: str = "http://localhost:5173"
     ENVIRONMENT: str = "development"
 
