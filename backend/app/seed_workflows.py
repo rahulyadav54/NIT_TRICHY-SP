@@ -84,9 +84,10 @@ def build_workflow_steps(roles: dict, phases: dict, categories: dict, procs: lis
                     step(cat2, "PO", 2, "verifier_sp", "verifier", "assistant_registrar", ptype, proc),
                     step(cat2, "PO", 3, "verifier_sp", "verifier", "deputy_registrar", ptype, proc),
                 ])
-            if "cat3" in proc_cats:
-                cat3 = proc_cats["cat3"]
-                rows.extend([
+            for cat_key in ("cat3", "cat4", "cat5", "cat6"):
+                if cat_key in proc_cats:
+                    cat3 = proc_cats[cat_key]
+                    rows.extend([
                     step(cat3, "AA", 1, "faculty", "purchase_initiator", "faculty", ptype, proc),
                     step(cat3, "AA", 2, "hod", "verifier", "hod", ptype, proc),
                     step(cat3, "AA", 3, "dean_approver", "approver", "dean_pd", ptype, proc),

@@ -23,6 +23,7 @@ from app.models.budget import (
     ProcurementManager,
     PhaseManager,
     Settings,
+    SourceOfFund,
 )
 from app.seed_workflows import build_workflow_steps
 
@@ -39,6 +40,8 @@ async def create_tables():
         if RESET_DEMO_DATA:
             await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
+        if settings.DATABASE_URL.startswith("sqlite"):
+            return
         await conn.execute(text("ALTER TABLE budget_master ADD COLUMN IF NOT EXISTS remarks TEXT;"))
         await conn.execute(text("ALTER TABLE financial_years ADD COLUMN IF NOT EXISTS is_closed BOOLEAN DEFAULT FALSE;"))
         await conn.execute(text("ALTER TABLE assets ADD COLUMN IF NOT EXISTS legacy_asset_tag VARCHAR(100);"))
@@ -894,30 +897,27 @@ async def seed():
                     await db.flush()
                     categories[proc.id] = {"cat1": cat1}
                 else:
-                    cat1 = PurchaseCategory(
-                        title=f"{proc.name}: Upto Rs. 1,00,000",
-                        min_amount=1,
-                        max_amount=100_000,
-                        is_active=True,
-                        procurement_id=proc.id
-                    )
-                    cat2 = PurchaseCategory(
-                        title=f"{proc.name}: Rs. 1,00,001 to Rs. 10,00,000",
-                        min_amount=100_001,
-                        max_amount=1_000_000,
-                        is_active=True,
-                        procurement_id=proc.id
-                    )
-                    cat3 = PurchaseCategory(
-                        title=f"{proc.name}: Rs. 10,00,001 and above",
-                        min_amount=1_000_001,
-                        max_amount=999_999_999,
-                        is_active=True,
-                        procurement_id=proc.id
-                    )
-                    db.add_all([cat1, cat2, cat3])
+                    pv_slabs = [
+                        ("cat1", f"{proc.name}: Upto Rs. 1,00,000", 1, 100_000),
+                        ("cat2", f"{proc.name}: Rs. 1,00,001 to Rs. 2,50,000", 100_001, 250_000),
+                        ("cat3", f"{proc.name}: Rs. 2,50,001 to Rs. 10,00,000", 250_001, 1_000_000),
+                        ("cat4", f"{proc.name}: Rs. 10,00,001 to Rs. 30,00,000", 1_000_001, 3_000_000),
+                        ("cat5", f"{proc.name}: Rs. 30,00,001 to Rs. 60,00,000", 3_000_001, 6_000_000),
+                        ("cat6", f"{proc.name}: Rs. 60,00,001 and above", 6_000_001, 999_999_999),
+                    ]
+                    proc_cats = {}
+                    for key, title, min_amt, max_amt in pv_slabs:
+                        c = PurchaseCategory(
+                            title=title,
+                            min_amount=min_amt,
+                            max_amount=max_amt,
+                            is_active=True,
+                            procurement_id=proc.id,
+                        )
+                        db.add(c)
+                        proc_cats[key] = c
                     await db.flush()
-                    categories[proc.id] = {"cat1": cat1, "cat2": cat2, "cat3": cat3}
+                    categories[proc.id] = proc_cats
         else:
             # Check and seed Direct Purchase category specifically if missing
             dp_res = await db.execute(select(ProcurementManager).where(ProcurementManager.name == "Direct Purchase"))
@@ -943,10 +943,16 @@ async def seed():
                     categories[cat.procurement_id]["cat1"] = cat
                 elif cat.max_amount <= 100_000:
                     categories[cat.procurement_id]["cat1"] = cat
-                elif cat.max_amount <= 1_000_000:
+                elif cat.max_amount <= 250_000:
                     categories[cat.procurement_id]["cat2"] = cat
-                else:
+                elif cat.max_amount <= 1_000_000:
                     categories[cat.procurement_id]["cat3"] = cat
+                elif cat.max_amount <= 3_000_000:
+                    categories[cat.procurement_id]["cat4"] = cat
+                elif cat.max_amount <= 6_000_000:
+                    categories[cat.procurement_id]["cat5"] = cat
+                else:
+                    categories[cat.procurement_id]["cat6"] = cat
 
         # 7. Phase Manager
         phase_check = await db.execute(select(PhaseManager).limit(1))
@@ -1020,6 +1026,27 @@ async def seed():
             print(f"  Seeded {seeded_count} missing workflow steps.")
         else:
             print("  All workflow hierarchies are already present.")
+
+        # 7b. Source of Funds (6 fund types)
+        fund_specs = [
+            ("OH-35", "OH-35 (Capital / Equipment)"),
+            ("OH-31", "OH-31 (General / Recurring)"),
+            ("Project", "Sponsored Research / Project"),
+            ("Nirmaan", "Nirmaan"),
+            ("SW", "Student Welfare (SW)"),
+            ("Hostel", "Hostel"),
+        ]
+        funds_res = await db.execute(select(SourceOfFund))
+        existing_funds = {f.name: f for f in funds_res.scalars()}
+        source_of_funds: list[SourceOfFund] = []
+        for fname, fdesc in fund_specs:
+            if fname in existing_funds:
+                source_of_funds.append(existing_funds[fname])
+            else:
+                sf = SourceOfFund(name=fname, description=fdesc, is_active=True)
+                db.add(sf)
+                source_of_funds.append(sf)
+        await db.flush()
 
         # Ensure unique index exists to prevent duplicate workflow steps from admin API
         await db.execute(text("""
