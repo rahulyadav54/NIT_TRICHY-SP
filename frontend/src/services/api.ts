@@ -276,3 +276,61 @@ export const notificationsApi = {
   read: (id: number) => api.post(`/notifications/${id}/read`),
 };
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Value-Based Procurement Workflow (NIT Trichy)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const valueWorkflowApi = {
+  // Value Categories
+  listValueCategories: () => api.get('/value-workflow/value-categories'),
+  createValueCategory: (data: object) => api.post('/value-workflow/value-categories', data),
+  updateValueCategory: (id: number, data: object) => api.put(`/value-workflow/value-categories/${id}`, data),
+  deleteValueCategory: (id: number) => api.delete(`/value-workflow/value-categories/${id}`),
+
+  // Committee Definitions
+  listCommitteeDefinitions: (params?: { value_category_id?: number }) =>
+    api.get('/value-workflow/committee-definitions', { params }),
+  createCommitteeDefinition: (data: object) => api.post('/value-workflow/committee-definitions', data),
+  updateCommitteeDefinition: (id: number, data: object) => api.put(`/value-workflow/committee-definitions/${id}`, data),
+  deleteCommitteeDefinition: (id: number) => api.delete(`/value-workflow/committee-definitions/${id}`),
+
+  // Committee Nominations (PR-specific)
+  nominateCommitteeMembers: (prId: number, data: object) =>
+    api.post(`/value-workflow/prs/${prId}/committee/nominate`, data),
+  nominateSpecificMember: (nominationId: number, data: { user_id: number }) =>
+    api.post(`/value-workflow/committee-nominations/${nominationId}/nominate`, data),
+  confirmCommitteeMember: (nominationId: number) =>
+    api.post(`/value-workflow/committee-nominations/${nominationId}/confirm`),
+  replaceCommitteeMember: (nominationId: number, data: { new_user_id: number; reason?: string }) =>
+    api.post(`/value-workflow/committee-nominations/${nominationId}/replace`, data),
+
+  // Committee Actions
+  recordCommitteeAction: (prId: number, data: { action: string; phase?: string; step_order?: number; remarks?: string; nomination_id?: number }) =>
+    api.post(`/value-workflow/prs/${prId}/committee/action`, data),
+  getCommitteeStatus: (prId: number) => api.get(`/value-workflow/prs/${prId}/committee/status`),
+  getPendingCommitteeMembers: (prId: number) => api.get(`/value-workflow/prs/${prId}/committee/pending`),
+  getCommitteeDetails: (prId: number) => api.get(`/value-workflow/prs/${prId}/committee/details`),
+
+  // TSC
+  getTscMembers: (prId: number) => api.get(`/value-workflow/prs/${prId}/tsc/members`),
+  freezeTscSpecifications: (prId: number, data: { remarks?: string }) =>
+    api.post(`/value-workflow/prs/${prId}/tsc/freeze`, data),
+  checkTscEvaluationComplete: (prId: number) => api.get(`/value-workflow/prs/${prId}/tsc/evaluation-complete`),
+
+  // Estate Maintenance Committee
+  createEstateMaintenanceCommittee: (data: { name: string; member_ids: number[]; purchase_request_id?: number }) =>
+    api.post('/value-workflow/estate-maintenance/committees', data),
+  approveEstateMaintenanceCommittee: (committeeId: number) =>
+    api.post(`/value-workflow/estate-maintenance/committees/${committeeId}/approve`),
+
+  // Budget Fund Tracking
+  getFundTransactions: (budgetFileId: number) => api.get(`/value-workflow/fund-transactions/${budgetFileId}`),
+  lockBudget: (data: { budget_file_id: number; amount: number; purchase_request_id: number }) =>
+    api.post('/value-workflow/budget/lock', data),
+  deductBudget: (data: { budget_file_id: number; amount: number; purchase_order_id: number }) =>
+    api.post('/value-workflow/budget/deduct', data),
+
+  // Government Student Welfare Grant
+  getStudentWelfareGrant: () => api.get('/value-workflow/grants/student-welfare'),
+};
+

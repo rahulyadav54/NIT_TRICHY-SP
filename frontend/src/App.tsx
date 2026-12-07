@@ -22,6 +22,7 @@ import { FormsDashboardPage } from './pages/FormsDashboard';
 import { AdministrativeApprovalsListPage } from './pages/AdministrativeApprovalsList';
 import { AdministrativeApprovalCreatePage } from './pages/AdministrativeApprovalCreate';
 import { AdministrativeApprovalDetailPage } from './pages/AdministrativeApprovalDetail';
+import { ValueWorkflowConfigPage } from './pages/admin/ValueWorkflowConfig';
 
 
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -81,6 +82,7 @@ const App: React.FC = () => {
         <Route path="/analytics" element={<ProtectedRoute roles={['admin', 'apex_approver']}><AnalyticsPage /></ProtectedRoute>} />
         <Route path="/admin/users" element={<ProtectedRoute roles={['admin']}><UsersPage /></ProtectedRoute>} />
         <Route path="/admin/settings" element={<ProtectedRoute roles={['admin']}><SettingsPage /></ProtectedRoute>} />
+        <Route path="/admin/value-workflow" element={<ProtectedRoute roles={['admin']}><ValueWorkflowConfigPage /></ProtectedRoute>} />
 
         {/* Assets */}
         <Route path="/assets" element={<ProtectedRoute><AssetListPage /></ProtectedRoute>} />

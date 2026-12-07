@@ -96,6 +96,19 @@ class PurchaseRequest(Base):
     lpc_committee_members: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     lpc_minutes_reference: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     single_bid_justification: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    # ── Value-based procurement fields ──
+    value_category_id: Mapped[Optional[int]] = mapped_column(ForeignKey("procurement_value_categories.id", ondelete="SET NULL"), nullable=True)
+    value_category_code: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)  # CAT1, CAT2, CAT3, CAT4
+    procurement_method_detail: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)  # gem, non_gem
+    estate_maintenance: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    rc_applicable: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    sof_specific_rules: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    committee_selected_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    committee_confirmed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    tsc_frozen_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    tsc_evaluation_complete: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
     created_at: Mapped[datetime] = mapped_column(DateTime, default=func.now())
 
     # Relationships
@@ -108,6 +121,9 @@ class PurchaseRequest(Base):
     faculty2: Mapped[Optional["User"]] = relationship("User", foreign_keys=[faculty2_id])  # type: ignore
     faculty3: Mapped[Optional["User"]] = relationship("User", foreign_keys=[faculty3_id])  # type: ignore
     aa_approver: Mapped[Optional["User"]] = relationship("User", foreign_keys=[aa_approver_id])  # type: ignore
+    value_category: Mapped[Optional["ProcurementValueCategory"]] = relationship("ProcurementValueCategory", foreign_keys=[value_category_id])  # type: ignore
+    committee_nomination_records: Mapped[List["CommitteeNomination"]] = relationship("CommitteeNomination", foreign_keys="CommitteeNomination.purchase_request_id", cascade="all, delete-orphan", overlaps="purchase_request")  # type: ignore
+    committee_action_records: Mapped[List["CommitteeAction"]] = relationship("CommitteeAction", foreign_keys="CommitteeAction.purchase_request_id", cascade="all, delete-orphan", overlaps="purchase_request")  # type: ignore
     items: Mapped[List["PurchaseRequestItem"]] = relationship("PurchaseRequestItem", back_populates="purchase_request", cascade="all, delete-orphan")
     history: Mapped[List["PurchaseRequestHistory"]] = relationship("PurchaseRequestHistory", back_populates="purchase_request", cascade="all, delete-orphan")
     flow: Mapped[Optional["PurchaseRequestFlow"]] = relationship("PurchaseRequestFlow", back_populates="purchase_request", uselist=False, cascade="all, delete-orphan")

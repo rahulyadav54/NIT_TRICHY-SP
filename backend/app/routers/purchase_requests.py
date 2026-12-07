@@ -24,6 +24,7 @@ from app.models.budget import BudgetMaster, PurchaseCategory, ProcurementManager
 from app.services.flow_engine import FlowEngineService
 from app.services.budget_service import BudgetService
 from app.services.document_service import DocumentService
+from app.services.value_workflow_service import ValueWorkflowService
 from app.models.inventory import Delivery
 from app.models.administrative_approval import AdministrativeApproval
 
@@ -489,6 +490,21 @@ async def _persist_pr(
             detail="No active purchase category matches this total amount for the selected procurement method"
         )
 
+    # ── Value-based workflow selection (NIT Trichy) ──
+    # Determine GeM vs Non-GeM from procurement method name
+    is_gem = "gem" in procurement.name.lower()
+    vw_service = ValueWorkflowService(db)
+    value_category = await vw_service.determine_value_category(
+        amount=total_amount,
+        procurement_id=procurement.id,
+        is_gem=is_gem,
+    )
+    if not value_category:
+        raise HTTPException(
+            status_code=400,
+            detail="No active value-based category matches this amount and procurement method"
+        )
+
     fy_result = await db.execute(
         select(FinancialYear).where(FinancialYear.is_active == True)
     )
@@ -647,6 +663,9 @@ async def _persist_pr(
 
     pr = PurchaseRequest(
         category_id=category.id,
+        value_category_id=value_category.id,
+        value_category_code=value_category.category_code,
+        procurement_method_detail="gem" if is_gem else "non_gem",
         financial_year_id=financial_year.id,
         initiator_id=initiator_id,
         nominee_id=payload.nominee_id,
@@ -679,6 +698,16 @@ async def _persist_pr(
     )
     db.add(pr)
     await db.flush()
+
+    # ── Create committee nominations based on value category ──
+    try:
+        nominations = await vw_service.create_committee_nominations(
+            purchase_request=pr,
+            nominated_by_id=user.id,
+        )
+    except Exception:
+        # Don't fail PR creation if committee nomination fails
+        pass
 
     items_by_budget = {it.budget_file_id: it for it in payload.items}
     doc_svc = DocumentService(db)

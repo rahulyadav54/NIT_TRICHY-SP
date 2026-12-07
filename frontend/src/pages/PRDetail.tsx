@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { useParams } from 'react-router-dom';
 import { formatCurrency } from '../utils/format';
-import { prApi, budgetApi, adminApi, assetsApi } from '../services/api';
+import { prApi, budgetApi, adminApi, assetsApi, valueWorkflowApi } from '../services/api';
 import { queryKeys } from '../config/queryKeys';
 import { PurchaseRequest } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -18,6 +18,7 @@ import { PRSummaryTable } from '../components/pr/detail/PRSummaryTable';
 import { CollapsibleIndentPanel } from '../components/pr/detail/CollapsibleIndentPanel';
 import { resolveTechCommitteeIds } from '../utils/techCommittee';
 import { RemarksCell } from '../components/common/RemarksCell';
+import { CommitteeTracker } from '../components/common/CommitteeTracker';
 
 const STAGES = [
   { key: 'request', label: 'Request', desc: 'Initial Indent' },
@@ -145,6 +146,16 @@ export const PRDetailPage: React.FC = () => {
       return failureCount < 2;
     },
   });
+
+  // Value-based workflow committee status
+  const { data: committeeDetails } = useQuery({
+    queryKey: ['committee-details', Number(id)],
+    queryFn: () => valueWorkflowApi.getCommitteeDetails(Number(id)).then(r => r.data),
+    enabled: !!pr?.value_category_id,
+  });
+
+  const nominations = committeeDetails?.nominations ?? [];
+  const actions = committeeDetails?.actions ?? [];
 
   const refetch = () => {
     originalRefetch();
@@ -847,6 +858,15 @@ const activeStageObj = STAGES.find(s => s.key === selectedStageKey);
               {/* STAGE: Tech Eval */}
               {selectedStageKey === 'tech_eval' && (
                 <div className="space-y-6">
+                      {pr.value_category_id && (
+                        <div className="card p-5 bg-white border border-slate-200 shadow-sm rounded-xl">
+                          <CommitteeTracker
+                            nominations={nominations}
+                            actions={actions}
+                            categoryCode={pr.value_category_code}
+                          />
+                        </div>
+                      )}
                   {pr.technical_evaluations && pr.technical_evaluations.length > 0 ? (
                     <div className="space-y-6">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

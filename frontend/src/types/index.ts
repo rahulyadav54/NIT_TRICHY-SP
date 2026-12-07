@@ -282,6 +282,17 @@ export interface PurchaseRequest {
   referrals?: PRReferral[];
   budget_file?: any;
   purchase_order?: PurchaseOrder | null;
+  // Value-based procurement fields
+  value_category_id?: number | null;
+  value_category_code?: string | null;
+  procurement_method_detail?: string | null;
+  estate_maintenance?: boolean;
+  rc_applicable?: boolean;
+  sof_specific_rules?: boolean;
+  committee_selected_at?: string | null;
+  committee_confirmed_at?: string | null;
+  tsc_frozen_at?: string | null;
+  tsc_evaluation_complete?: boolean;
 }
 
 export interface PurchaseOrder {
@@ -414,3 +425,128 @@ export interface FinancialYear {
   is_active: boolean;
   is_closed: boolean;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Value-Based Procurement Workflow Types (NIT Trichy)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface ProcurementValueCategory {
+  id: number;
+  name: string;
+  category_code: string;
+  description?: string | null;
+  procurement_id?: number | null;
+  procurement_name?: string | null;
+  min_amount: number;
+  max_amount: number;
+  is_gem: boolean;
+  is_active: boolean;
+  is_institution_wide: boolean;
+  created_at?: string;
+}
+
+export interface CommitteeDefinition {
+  id: number;
+  value_category_id: number;
+  serial_number: number;
+  role_label: string;
+  group_key: string;
+  is_mandatory: boolean;
+  is_tsc_member: boolean;
+  is_rc_only: boolean;
+  is_rc_excluded: boolean;
+  display_order: number;
+  is_active: boolean;
+  created_at?: string;
+}
+
+export interface CommitteeNomination {
+  id: number;
+  purchase_request_id: number;
+  definition_id: number;
+  definition?: CommitteeDefinition;
+  user_id?: number | null;
+  user?: User | null;
+  nominated_by_id?: number | null;
+  nominated_by?: User | null;
+  nomination_date?: string;
+  is_confirmed: boolean;
+  confirmed_at?: string | null;
+  confirmed_by_id?: number | null;
+  is_replaced: boolean;
+  replaced_by_id?: number | null;
+  replacement_reason?: string | null;
+  created_at?: string;
+}
+
+export interface CommitteeAction {
+  id: number;
+  purchase_request_id: number;
+  nomination_id?: number | null;
+  user_id: number;
+  user?: User;
+  action: 'approved' | 'rejected' | 'sent_back';
+  phase: string;
+  step_order?: number | null;
+  remarks?: string | null;
+  acted_at: string;
+  frozen_actor_name?: string | null;
+  frozen_role?: string | null;
+}
+
+export interface EstateMaintenanceCommittee {
+  id: number;
+  name: string;
+  purchase_request_id?: number | null;
+  proposed_by_id?: number | null;
+  approved_by_id?: number | null;
+  is_approved: boolean;
+  approved_at?: string | null;
+  member_ids?: number[] | null;
+  constitution_date?: string;
+  created_at?: string;
+}
+
+export interface BudgetFundTransaction {
+  id: number;
+  budget_file_id: number;
+  transaction_type: string;
+  amount: number;
+  purchase_request_id?: number | null;
+  purchase_order_id?: number | null;
+  reference_type?: string | null;
+  reference_id?: number | null;
+  remarks?: string | null;
+  created_by_id?: number | null;
+  created_at: string;
+}
+
+export interface GovernmentStudentWelfareGrant {
+  id: number;
+  grant_name: string;
+  total_amount: number;
+  allocated_amount: number;
+  committed_amount: number;
+  utilized_amount: number;
+  available_amount: number;
+  financial_year_id: number;
+  is_active: boolean;
+  created_at?: string;
+}
+
+export interface ValueWorkflowConfig {
+  category_code: string;
+  category_name: string;
+  min_amount: number;
+  max_amount: number;
+  is_gem: boolean;
+  committee_members: Array<{
+    serial_number: number;
+    role_label: string;
+    group_key: string;
+    is_tsc_member: boolean;
+    is_mandatory: boolean;
+  }>;
+}
+
+export type CommitteeActionStatus = 'pending' | 'approved' | 'rejected' | 'sent_back' | 'not_applicable';

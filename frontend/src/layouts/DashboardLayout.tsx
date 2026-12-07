@@ -20,6 +20,7 @@ import {
   Layers,
   PenLine,
   Bell,
+  LayoutList,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -71,6 +72,12 @@ const NAV_ITEMS: NavItem[] = [
     label: "Settings",
     icon: Settings,
     href: "/admin/settings",
+    roles: ["admin"],
+  },
+  {
+    label: "Value Workflow",
+    icon: LayoutList,
+    href: "/admin/value-workflow",
     roles: ["admin"],
   },
 ];

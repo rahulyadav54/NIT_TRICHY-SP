@@ -8,6 +8,11 @@ from app.models.purchase_request import (
     POCancellation, TenderCancellation, BillPassing, PRReferral,
     PurchaseOrder,
 )
+from app.models.value_workflow import (
+    ProcurementValueCategory, CommitteeDefinition, CommitteeNomination,
+    CommitteeAction, WorkflowVersion, EstateMaintenanceCommittee,
+    BudgetFundTransaction, GovernmentStudentWelfareGrant,
+)
 from app.models.inventory import Delivery, DeliveryItem, DeptAssetLog, StoresAssetLog, Discrepancy, Payment
 from app.models.asset import Asset, AssetMovement, AssetLog, InstallationRecord
 from app.models.administrative_approval import (
@@ -20,6 +25,9 @@ __all__ = [
     "User", "Department", "RoleManager",
     "BudgetMaster", "FinancialYear", "PurchaseCategory", "ProcurementManager",
     "PhaseManager", "Settings", "TCMaster", "SourceOfFund",
+    "ProcurementValueCategory", "CommitteeDefinition", "CommitteeNomination",
+    "CommitteeAction", "WorkflowVersion", "EstateMaintenanceCommittee",
+    "BudgetFundTransaction", "GovernmentStudentWelfareGrant",
     "PurchaseRequest", "PurchaseRequestItem", "PurchaseRequestFlow",
     "PurchaseRequestHistory", "PurchaseRequestAssignment",
     "TechnicalEvaluation", "FinancialEvaluation", "CommercialEvaluation",

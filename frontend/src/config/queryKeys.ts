@@ -62,6 +62,11 @@ export const queryKeys = {
     financialYears: ['admin_financial_years'] as const,
     aaWorkflows: ['admin_aa_workflows'] as const,
     sourceOfFunds: ['admin_source_of_funds'] as const,
+    // Value-based workflow config
+    valueCategories: ['admin_value_categories'] as const,
+    committeeDefinitions: ['admin_committee_definitions'] as const,
+    estateMaintenanceCommittees: ['admin_em_committees'] as const,
+    studentWelfareGrant: ['admin_student_welfare_grant'] as const,
   },
   users: {
     deptFaculty: ['departmentFaculty'] as const,
