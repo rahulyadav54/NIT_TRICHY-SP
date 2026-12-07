@@ -27,8 +27,8 @@ export const DaAssignerAction: React.FC<DaAssignerActionProps> = ({
   const handleDAAssignment = async () => {
     if (!selectedDa) return;
     setActionLoading(true);
-    try {
-      await prApi.assignDa(pr.id, Number(selectedDa), 'Assigned to Dealing Assistant');
+      try {
+        await prApi.assignDa(pr.id, Number(selectedDa));
       toast.success('Dealing Assistant assigned successfully');
       refetch();
     } catch (e: any) {
