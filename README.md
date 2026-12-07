@@ -199,4 +199,5 @@ cd backend && python3 -m app.e2e_test
 └── docker-compose.yml        Local development docker setup
 ```
 #   N I T _ T R I C H Y - S P  
+ #   N I T _ T R I C H Y - S P  
  
