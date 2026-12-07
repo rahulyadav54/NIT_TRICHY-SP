@@ -1,61 +1,69 @@
-services:
-  db:
-    image: postgres:16-alpine
-    container_name: nitinventory-db
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: nitinventory
-      POSTGRES_PASSWORD: nitinventory_secret
-      POSTGRES_DB: nitinventory
-    volumes:
-      - nitinventory_pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U nitinventory"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
+version: '3.8'
 
-  nitinventory-backend:
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: iris-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-nitinventory}
+      POSTGRES_USER: ${POSTGRES_USER:-nituser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nituser} -d ${POSTGRES_DB:-nitinventory}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - iris-network
+
+  backend:
     build:
       context: ./backend
-      dockerfile: Dockerfile
-    container_name: nitinventory-backend
-    restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
-    env_file:
-      - ./backend/.env.example
+      dockerfile: Dockerfile.prod
+    container_name: iris-backend
     environment:
-      DATABASE_URL: postgresql+asyncpg://nitinventory:nitinventory_secret@db:5432/nitinventory
-      FRONTEND_URL: http://localhost:5174
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-nituser}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-nitinventory}
+      - SECRET_KEY=${SECRET_KEY}
+      - ACCESS_TOKEN_EXPIRE_MINUTES=${ACCESS_TOKEN_EXPIRE_MINUTES:-480}
+      - FRONTEND_URL=${FRONTEND_URL}
+      - ENVIRONMENT=production
+      - SMTP_HOST=${SMTP_HOST}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASSWORD=${SMTP_PASSWORD}
+      - SMTP_FROM=${SMTP_FROM}
     ports:
       - "8000:8000"
-    volumes:
-      - ./backend/storage:/app/storage
-      - ./backend/app:/app/app
-      - ./backend/seed.py:/app/seed.py
-      - ./backend/tests:/app/tests
-      - ./Data_Of_Users:/app/Data_Of_Users
-    command: >
-      bash -c "python seed.py && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
-
-  nitinventory-frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    container_name: nitinventory-frontend
-    restart: unless-stopped
     depends_on:
-      - nitinventory-backend
+      postgres:
+        condition: service_healthy
+    networks:
+      - iris-network
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    container_name: iris-nginx
     ports:
-      - "5174:5173"
+      - "80:80"
+      - "443:443"
     volumes:
-      - ./frontend/src:/app/src
-      - ./frontend/vite.config.ts:/app/vite.config.ts
-    environment:
-      VITE_API_URL: http://localhost:8000
-      VITE_API_PROXY_TARGET: http://nitinventory-backend:8000
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+    depends_on:
+      - backend
+    networks:
+      - iris-network
+    restart: unless-stopped
 
 volumes:
-  nitinventory_pgdata:
+  postgres_data:
+
+networks:
+  iris-network:
+    driver: bridge
